@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>水豚激流大競速 Capybara Rapid Race - 雙人划船競速網頁遊戲</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Serverless WebRTC P2P Library (Works directly on static GitHub Pages without any backend!) -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"
+          onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s);"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- Animated Cute River Background for Title & Character Selection -->
+    <canvas id="menu-bg-canvas"></canvas>
+
+    <!-- Global Top Utility Controls -->
+    <div class="top-utility-bar">
+      <button id="mute-btn" class="icon-pill-btn" title="切換音效" type="button">🔊 音效</button>
+      <button id="home-btn" class="icon-pill-btn" title="返回主選單" type="button">🏠 主選單</button>
+    </div>
+
+    <!-- ==================== 1. TITLE SCREEN ==================== -->
+    <section id="title-screen" class="screen active">
+      <div class="cartoon-panel title-container">
+        <span class="game-badge">🦫 雙人激流划船競速網頁版 🚣</span>
+        <h1 class="game-title">水豚激流大競速</h1>
+        <p class="game-subtitle">無怪物追擊・純粹雙人飆船對決！左右按鈕靈活閃避巨石與漩渦，搶奪渦輪加速衝向終點！</p>
+
+        <div class="title-hero-strip">
+          <div class="feature-chip">🦫 呆萌水豚等 5 位角色</div>
+          <div class="feature-chip">◀ ▶ 左右按鈕直覺操控</div>
+          <div class="feature-chip">🚀 渦輪火箭・加速水環・蜜柑 FEVER</div>
+          <div class="feature-chip">🔗 免伺服器連結直接雙人連線</div>
+        </div>
+
+        <!-- Online Link Multiplayer Section (GitHub Pages Serverless WebRTC) -->
+        <div class="online-connect-card">
+          <div class="online-card-header">
+            <span>🌐 雙人遠端連線對戰（建立連結傳給朋友，或直接輸入朋友的連結加入）</span>
+          </div>
+          <div class="online-connect-grid">
+            <!-- Host: Generate Link -->
+            <div class="online-subbox host-box">
+              <span class="subbox-title">👑 我要開房（擔任 1P）</span>
+              <p class="subbox-hint">產生專屬對戰連結，傳給朋友輸入或點擊即可連線</p>
+              <button id="create-room-btn" class="btn-cartoon btn-blue-sm" type="button">
+                🔗 產生對戰連結（建立房間）
+              </button>
+            </div>
+
+            <!-- Guest: Enter / Paste Link -->
+            <div class="online-subbox join-box">
+              <span class="subbox-title">🚣 輸入連結加入（擔任 2P）</span>
+              <div class="join-input-row">
+                <input id="join-link-input"
+                       type="text"
+                       class="link-text-input"
+                       placeholder="貼上好友傳來的連線連結..."
+                       autocomplete="off"
+                       spellcheck="false" />
+                <button id="join-link-btn" class="btn-cartoon btn-green-sm" type="button">
+                  🚀 連線加入
+                </button>
+              </div>
+              <span id="join-error-msg" class="join-status-hint">支援直接貼上完整網址（含 ?room=...）或直接點開好友連結自動連入</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Local Play & Track Distance Settings -->
+        <div class="settings-grid">
+          <div class="setting-box">
+            <span class="setting-label">🖥️ 本機同螢幕遊玩模式</span>
+            <div class="option-pills">
+              <div class="pill-choice selected" data-mode="2p">雙人同螢幕 (1P vs 2P)</div>
+              <div class="pill-choice" data-mode="ai">單人練習 (1P vs 電腦)</div>
+            </div>
+          </div>
+          <div class="setting-box">
+            <span class="setting-label">🌊 湍急水道賽程（房主可選）</span>
+            <div class="option-pills">
+              <div class="pill-choice" data-length="800">短程 800m</div>
+              <div class="pill-choice selected" data-length="1200">標準 1200m</div>
+              <div class="pill-choice" data-length="1800">長程 1800m</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-guide-row">
+          <div class="control-card p1">
+            <span>🔴 <strong>1P 操控</strong>：畫面左右按鈕</span>
+            <span>鍵盤 <kbd class="key-cap">A</kbd> <kbd class="key-cap">D</kbd></span>
+          </div>
+          <div class="control-card p2">
+            <span>🔵 <strong>2P 操控</strong>：畫面左右按鈕</span>
+            <span>鍵盤 <kbd class="key-cap">◀</kbd> <kbd class="key-cap">▶</kbd></span>
+          </div>
+        </div>
+
+        <button id="go-select-btn" class="btn-cartoon btn-orange" type="button">
+          🚣 開始本機遊戲（進入選角）
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. CHARACTER SELECT SCREEN ==================== -->
+    <section id="select-screen" class="screen">
+      <div class="select-wrapper">
+        <div class="select-header">
+          <button id="back-title-btn" class="btn-cartoon btn-cream" style="padding: 6px 16px; font-size: 15px; white-space: nowrap;" type="button">◀ 返回</button>
+          <h2>🦫 選擇你的激流划船選手！</h2>
+          <span id="select-hint-text" style="font-size: 13px; font-weight: 900; color: var(--ink-soft);">雙方皆按下「準備完成」即刻開賽</span>
+        </div>
+
+        <!-- Live Online Link & Status Bar (Visible when in Online Link Mode) -->
+        <div id="online-lobby-bar" class="online-lobby-bar">
+          <div class="lobby-status-left">
+            <span id="online-status-text" class="online-status-text">🟡 正在建立連線房間...</span>
+          </div>
+          <div class="lobby-link-right">
+            <input id="lobby-invite-url" type="text" class="lobby-url-box" readonly />
+            <button id="copy-room-again-btn" class="btn-mini" type="button">📋 複製對戰連結</button>
+          </div>
+        </div>
+
+        <div class="players-select-grid">
+          <!-- 1P Selection Card -->
+          <div id="card-p1" class="player-select-card p1-card">
+            <span id="tag-p1" class="player-tag p1-tag">1P 玩家一 (左螢幕 · A/D 或觸控按鈕)</span>
+            <div id="dots-p1" class="roster-dots"></div>
+            <div class="preview-stage">
+              <button id="prev-p1" class="arrow-btn" aria-label="上一位角色" type="button">◀</button>
+              <canvas id="preview-p1" class="preview-canvas" width="210" height="185"></canvas>
+              <button id="next-p1" class="arrow-btn" aria-label="下一位角色" type="button">▶</button>
+            </div>
+            <div class="char-name-row">
+              <h3 id="char-name-p1" class="char-name">呆萌水豚・卡皮</h3>
+              <p id="char-boat-p1" class="char-boat-name">🚣 座艙：檜木溫泉桶船</p>
+            </div>
+            <div id="char-desc-p1" class="char-desc">頭頂蜜柑的佛系水豚！船身超穩，撞到障礙物恢復最快！</div>
+            <div class="stats-box">
+              <div class="stat-row"><span>速度</span><div class="stat-track"><div id="stat-speed-p1" class="stat-fill"></div></div></div>
+              <div class="stat-row"><span>靈巧</span><div class="stat-track"><div id="stat-steer-p1" class="stat-fill"></div></div></div>
+              <div class="stat-row"><span>抗撞</span><div class="stat-track"><div id="stat-tough-p1" class="stat-fill"></div></div></div>
+              <div class="stat-row"><span>衝刺</span><div class="stat-track"><div id="stat-boost-p1" class="stat-fill"></div></div></div>
+            </div>
+            <button id="ready-btn-p1" class="btn-cartoon btn-yellow ready-btn" type="button">🏁 1P 準備完成！</button>
+          </div>
+
+          <!-- 2P Selection Card -->
+          <div id="card-p2" class="player-select-card p2-card">
+            <span id="tag-p2" class="player-tag p2-tag">2P 玩家二 (右螢幕 · ◀/▶ 或觸控按鈕)</span>
+            <div id="dots-p2" class="roster-dots"></div>
+            <div class="preview-stage">
+              <button id="prev-p2" class="arrow-btn" aria-label="上一位角色" type="button">◀</button>
+              <canvas id="preview-p2" class="preview-canvas" width="210" height="185"></canvas>
+              <button id="next-p2" class="arrow-btn" aria-label="下一位角色" type="button">▶</button>
+            </div>
+            <div class="char-name-row">
+              <h3 id="char-name-p2" class="char-name">元氣柴犬・豆柴</h3>
+              <p id="char-boat-p2" class="char-boat-name">🚣 座艙：赤紅衝鋒輕艇</p>
+            </div>
+            <div id="char-desc-p2" class="char-desc">活力滿滿的紅領巾柴柴！直線划船最高速度最快！</div>
+            <div class="stats-box">
+              <div class="stat-row"><span>速度</span><div class="stat-track"><div id="stat-speed-p2" class="stat-fill"></div></div></div>
+              <div class="stat-row"><span>靈巧</span><div class="stat-track"><div id="stat-steer-p2" class="stat-fill"></div></div></div>
+              <div class="stat-row"><span>抗撞</span><div class="stat-track"><div id="stat-tough-p2" class="stat-fill"></div></div></div>
+              <div class="stat-row"><span>衝刺</span><div class="stat-track"><div id="stat-boost-p2" class="stat-fill"></div></div></div>
+            </div>
+            <button id="ready-btn-p2" class="btn-cartoon btn-yellow ready-btn" type="button">🏁 2P 準備完成！</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. SPLIT-SCREEN 3D RACE SCREEN ==================== -->
+    <section id="race-screen" class="screen">
+      <canvas id="race-canvas"></canvas>
+      <div class="split-divider"></div>
+
+      <!-- Center Live Minimap Progress Track -->
+      <div class="center-progress-widget">
+        <div class="progress-goal-flag">🏁 終點</div>
+        <div class="progress-rail">
+          <div id="marker-p1" class="progress-marker p1" style="bottom: 0%;">🦫</div>
+          <div id="marker-p2" class="progress-marker p2" style="bottom: 0%;">🐕</div>
+        </div>
+      </div>
+
+      <!-- Split-Screen HUD & Left/Right Button Controls -->
+      <div class="hud-layer">
+        <!-- 1P Left Viewport HUD -->
+        <div id="hud-p1" class="player-hud">
+          <div class="hud-top-bar">
+            <div class="hud-player-card">
+              <span id="hud-emoji-p1" class="hud-avatar-emoji">🦫</span>
+              <div class="hud-meta">
+                <span id="hud-name-p1" class="hud-p-title">1P · 卡皮</span>
+                <span id="speed-p1" class="hud-speed">0 km/h · 剩 1200m</span>
+              </div>
+            </div>
+            <div class="hud-stats-right">
+              <div id="rank-p1" class="rank-pill">👑 1st 領先</div>
+              <div class="fever-meter-box" title="收集 5 顆蜜柑觸發超級衝刺！">
+                <span>🍊 衝刺</span>
+                <div id="pips-p1" class="fever-pips">
+                  <span class="fever-pip"></span><span class="fever-pip"></span><span class="fever-pip"></span><span class="fever-pip"></span><span class="fever-pip"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="banner-p1" class="status-banner">🚀 渦輪加速！</div>
+
+          <!-- 1P Dedicated Left & Right Steering Buttons -->
+          <div id="controls-p1" class="steer-controls">
+            <button id="p1-left-btn" class="steer-btn p1-steer" type="button">
+              <span>◀ 左轉</span>
+              <span id="p1-left-hint" class="key-hint">按鍵 A</span>
+            </button>
+            <button id="p1-right-btn" class="steer-btn p1-steer" type="button">
+              <span>右轉 ▶</span>
+              <span id="p1-right-hint" class="key-hint">按鍵 D</span>
+            </button>
+          </div>
+          <div id="remote-badge-p1" class="remote-view-badge">🌐 1P 遠端對手即時畫面</div>
+        </div>
+
+        <!-- 2P Right Viewport HUD -->
+        <div id="hud-p2" class="player-hud">
+          <div class="hud-top-bar">
+            <div class="hud-player-card">
+              <span id="hud-emoji-p2" class="hud-avatar-emoji">🐕</span>
+              <div class="hud-meta">
+                <span id="hud-name-p2" class="hud-p-title">2P · 豆柴</span>
+                <span id="speed-p2" class="hud-speed">0 km/h · 剩 1200m</span>
+              </div>
+            </div>
+            <div class="hud-stats-right">
+              <div id="rank-p2" class="rank-pill second">2nd 追擊中</div>
+              <div class="fever-meter-box" title="收集 5 顆蜜柑觸發超級衝刺！">
+                <span>🍊 衝刺</span>
+                <div id="pips-p2" class="fever-pips">
+                  <span class="fever-pip"></span><span class="fever-pip"></span><span class="fever-pip"></span><span class="fever-pip"></span><span class="fever-pip"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="banner-p2" class="status-banner">🚀 渦輪加速！</div>
+
+          <!-- 2P Dedicated Left & Right Steering Buttons -->
+          <div id="controls-p2" class="steer-controls">
+            <button id="p2-left-btn" class="steer-btn p2-steer" type="button">
+              <span>◀ 左轉</span>
+              <span id="p2-left-hint" class="key-hint">方向鍵 ◀</span>
+            </button>
+            <button id="p2-right-btn" class="steer-btn p2-steer" type="button">
+              <span>右轉 ▶</span>
+              <span id="p2-right-hint" class="key-hint">方向鍵 ▶</span>
+            </button>
+          </div>
+          <div id="remote-badge-p2" class="remote-view-badge">🌐 2P 遠端對手即時畫面</div>
+        </div>
+      </div>
+
+      <!-- 3-2-1-GO Countdown -->
+      <div id="countdown-overlay" class="countdown-overlay">
+        <div id="countdown-bubble" class="countdown-bubble">3</div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. VICTORY PODIUM SCREEN ==================== -->
+    <section id="result-screen" class="screen">
+      <div class="cartoon-panel result-panel">
+        <h2 id="winner-headline" class="winner-headline">🏆 1P 玩家一 奪得冠軍！</h2>
+        <p id="winner-sub" class="winner-sub">🦫 呆萌水豚・卡皮 率先衝破激流終點線！</p>
+
+        <canvas id="podium-canvas" width="520" height="210"></canvas>
+
+        <div class="result-stats-grid">
+          <div class="result-p-box p1">
+            <h4 id="res-title-p1"><span>🦫 1P 卡皮</span><span>🥇 第一名</span></h4>
+            <div class="stat-line"><span>完賽時間</span><strong id="res-time-p1">28.40 秒</strong></div>
+            <div class="stat-line"><span>最高船速</span><strong id="res-speed-p1">118 km/h</strong></div>
+            <div class="stat-line"><span>收集蜜柑</span><strong id="res-orange-p1">9 顆 🍊</strong></div>
+            <div class="stat-line"><span>觸發加速</span><strong id="res-boost-p1">4 次 🚀</strong></div>
+          </div>
+          <div class="result-p-box p2">
+            <h4 id="res-title-p2"><span>🐕 2P 豆柴</span><span>🥈 第二名</span></h4>
+            <div class="stat-line"><span>完賽時間</span><strong id="res-time-p2">29.85 秒</strong></div>
+            <div class="stat-line"><span>最高船速</span><strong id="res-speed-p2">112 km/h</strong></div>
+            <div class="stat-line"><span>收集蜜柑</span><strong id="res-orange-p2">6 顆 🍊</strong></div>
+            <div class="stat-line"><span>觸發加速</span><strong id="res-boost-p2">3 次 🚀</strong></div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="rematch-btn" class="btn-cartoon btn-green" type="button">🔄 原角色再戰一場！</button>
+          <button id="change-char-btn" class="btn-cartoon btn-yellow" type="button">🦫 更換角色</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
